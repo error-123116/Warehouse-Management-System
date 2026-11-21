@@ -1,0 +1,233 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Warehouse Management System</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- LOGIN PAGE -->
+    <section id="loginPage" class="login-page">
+        <div class="login-box">
+            <div class="login-icon">🏬</div>
+            <h1>Warehouse Login</h1>
+            <p>Inventory Management System</p>
+
+            <form id="loginForm">
+                <input type="text" id="username"
+                    placeholder="Enter Username" required>
+
+                <input type="password" id="password"
+                    placeholder="Enter Password" required>
+
+                <button type="submit" class="login-btn">
+                    Login
+                </button>
+            </form>
+
+            <div class="or-text">OR</div>
+
+            <button type="button" class="google-btn"
+                onclick="googleLogin()">
+                <span class="google-letter">G</span>
+                Continue with Google
+            </button>
+
+            <p class="login-note">
+                Secure Warehouse Management
+            </p>
+        </div>
+    </section>
+
+
+    <!-- MAIN DASHBOARD -->
+    <div id="dashboardPage" class="hidden">
+
+        <header>
+            <h1>Warehouse Management System</h1>
+            <p>Inventory Tracking Dashboard</p>
+
+            <button class="logout-btn" onclick="logout()">
+                Logout
+            </button>
+        </header>
+
+        <main>
+
+            <!-- DASHBOARD CARDS -->
+            <section class="dashboard">
+
+                <div class="card">
+                    <h3>Total Products</h3>
+                    <h2 id="totalProducts">0</h2>
+                </div>
+
+                <div class="card">
+                    <h3>Total Stock</h3>
+                    <h2 id="totalStock">0</h2>
+                </div>
+
+            </section>
+
+
+            <!-- ADD PRODUCT -->
+            <section class="form-section">
+                <h2>Add New Product</h2>
+
+                <div class="form-row">
+                    <input type="text" id="productName"
+                        placeholder="Enter Product Name">
+
+                    <input type="number" id="productQuantity"
+                        placeholder="Enter Quantity" min="1">
+
+                    <button onclick="addProduct()">
+                        Add Product
+                    </button>
+                </div>
+            </section>
+
+
+            <!-- INVENTORY LIST -->
+            <section class="inventory-section">
+
+                <h2>Inventory List</h2>
+
+                <input type="text" id="searchInput"
+                    class="search-input"
+                    placeholder="Search Product..."
+                    onkeyup="searchProduct()">
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Product Name</th>
+                                <th>Quantity</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="inventoryTable">
+                            <tr>
+                                <td colspan="3">
+                                    No Products Available
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+            </section>
+
+
+            <!-- BARCODE SECTION -->
+            <section class="barcode-section">
+
+                <h2>Product Barcode</h2>
+
+                <input type="text" id="barcodeInput"
+                    placeholder="Enter Product ID">
+
+                <div class="barcode-buttons">
+                    <button onclick="generateBarcode()">
+                        Generate Barcode
+                    </button>
+
+                    <button onclick="downloadBarcode()">
+                        Download Barcode
+                    </button>
+
+                    <button onclick="printBarcode()">
+                        Print Barcode
+                    </button>
+                </div>
+
+                <div id="barcodeBox">
+                    <svg id="barcode"></svg>
+                </div>
+
+            </section>
+
+
+            <!-- TRANSACTION HISTORY -->
+            <section class="transaction-section">
+
+                <h2>Transaction History</h2>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Product Name</th>
+                                <th>Type</th>
+                                <th>Quantity</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="transactionTable">
+                            <tr>
+                                <td colspan="4">
+                                    No Transactions Available
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+            </section>
+
+        </main>
+
+        <footer>
+            <p>© 2026 Warehouse Management System</p>
+        </footer>
+
+    </div>
+
+
+    <!-- BARCODE LIBRARY -->
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+
+    <!-- JAVASCRIPT -->
+    <script src="script.js"></script>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+  import { getAuth } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+  import { getFirestore } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+  // Firebase Configuration
+  const firebaseConfig = {
+    apiKey: "AIzaSyAxLU3IfSPff_cIqKbr6K2R6A61dTIsbxU",
+    authDomain: "warehouse-management-sys-5ba09.firebaseapp.com",
+    projectId: "warehouse-management-sys-5ba09",
+    storageBucket: "warehouse-management-sys-5ba09.firebasestorage.app",
+    messagingSenderId: "191740415055",
+    appId: "1:191740415055:web:7422611c43e44425c7ae3a",
+    measurementId: "G-GJ4G7G6FHX"
+  };
+
+  // Initialize Firebase
+  const app = initializeApp(firebaseConfig);
+
+  // Authentication
+  const auth = getAuth(app);
+
+  // Firestore Database
+  const db = getFirestore(app);
+
+  // Make available to other scripts
+  window.firebaseApp = app;
+  window.firebaseAuth = auth;
+  window.firebaseDB = db;
+
+  console.log("Firebase Connected Successfully!");
+</script>
+
+</body>
+</html>
