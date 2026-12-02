@@ -1,96 +1,99 @@
 
-// =====================================
+// ===================================
 // 1. LOGIN SYSTEM
-// =====================================
+// ===================================
 
-const DEMO_USERNAME = "admin";
-const DEMO_PASSWORD = "admin123";
+const loginPage = document.getElementById("loginPage");
+const dashboard = document.getElementById("dashboard");
 
 document.getElementById("loginForm").addEventListener("submit", function(e) {
     e.preventDefault();
 
-    const username = document.getElementById("username").value.trim();
+    const username = document.getElementById("username").value;
     const password = document.getElementById("password").value;
 
-    if (username === DEMO_USERNAME && password === DEMO_PASSWORD) {
-        sessionStorage.setItem("warehouseLogin", "true");
+    if (username === "admin" && password === "admin123") {
+        sessionStorage.setItem("loggedIn", "true");
         showDashboard();
     } else {
-        alert("Invalid Username or Password!");
+        document.getElementById("loginError").textContent =
+            "Invalid Username or Password!";
     }
 });
 
-function googleLogin() {
-    alert("Google Login setup is required. Connect Firebase Authentication and add your Google Client configuration to enable real Gmail login.");
-}
-
 function showDashboard() {
-    document.getElementById("loginPage").classList.add("hidden");
-    document.getElementById("dashboardPage").classList.remove("hidden");
-
+    loginPage.classList.add("hidden");
+    dashboard.classList.remove("hidden");
     displayProducts();
     displayTransactions();
     updateDashboard();
 }
 
 function logout() {
-    sessionStorage.removeItem("warehouseLogin");
-
-    document.getElementById("dashboardPage").classList.add("hidden");
-    document.getElementById("loginPage").classList.remove("hidden");
-
+    sessionStorage.removeItem("loggedIn");
+    dashboard.classList.add("hidden");
+    loginPage.classList.remove("hidden");
     document.getElementById("loginForm").reset();
 }
 
-
-// =====================================
-// 2. LOAD SAVED DATA
-// =====================================
-
-let products = JSON.parse(localStorage.getItem("warehouseProducts")) || [];
-let transactions = JSON.parse(localStorage.getItem("warehouseTransactions")) || [];
-
-function saveData() {
-    localStorage.setItem("warehouseProducts", JSON.stringify(products));
-    localStorage.setItem("warehouseTransactions", JSON.stringify(transactions));
+if (sessionStorage.getItem("loggedIn") === "true") {
+    showDashboard();
 }
 
+// ===================================
+// 2. DATA STORAGE
+// ===================================
 
-// =====================================
-// 3. ADD NEW PRODUCT
-// =====================================
+let products = JSON.parse(localStorage.getItem("products")) || [];
+let transactions = JSON.parse(localStorage.getItem("transactions")) || [];
+
+function saveData() {
+    localStorage.setItem("products", JSON.stringify(products));
+    localStorage.setItem("transactions", JSON.stringify(transactions));
+}
+
+function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, function(char) {
+        return {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        }[char];
+    });
+}
+
+// ===================================
+// 3. ADD PRODUCT
+// ===================================
 
 function addProduct() {
-
     const name = document.getElementById("productName").value.trim();
-
-    const quantity = Number(
-        document.getElementById("productQuantity").value
-    );
+    const quantity = Number(document.getElementById("productQuantity").value);
 
     if (name === "" || !Number.isInteger(quantity) || quantity <= 0) {
-        alert("Please enter valid Product Name and Quantity!");
+        alert("Please enter valid product name and quantity!");
         return;
     }
 
     const existing = products.find(
-        item => item.name.toLowerCase() === name.toLowerCase()
+        p => p.name.toLowerCase() === name.toLowerCase()
     );
 
     if (existing) {
-        alert("Product already exists! Use Stock In to increase quantity.");
-        return;
+        existing.quantity += quantity;
+        addTransaction(existing.name, "Stock In", quantity);
+    } else {
+        const product = {
+            id: Date.now(),
+            name: name,
+            quantity: quantity
+        };
+
+        products.push(product);
+        addTransaction(name, "Added", quantity);
     }
-
-    const product = {
-        id: Date.now(),
-        name: name,
-        quantity: quantity
-    };
-
-    products.push(product);
-
-    addTransaction(name, "Stock In", quantity);
 
     saveData();
 
@@ -99,72 +102,57 @@ function addProduct() {
 
     displayProducts();
     updateDashboard();
-
-    alert("Product Added Successfully!");
+    displayTransactions();
 }
 
-
-// =====================================
+// ===================================
 // 4. DISPLAY PRODUCTS
-// =====================================
+// ===================================
 
-function displayProducts() {
-
+function displayProducts(list = products) {
     const table = document.getElementById("inventoryTable");
 
-    table.innerHTML = "";
-
-    if (products.length === 0) {
+    if (list.length === 0) {
         table.innerHTML = `
             <tr>
                 <td colspan="3">No Products Available</td>
-            </tr>
-        `;
+            </tr>`;
         return;
     }
 
-    products.forEach(function(item) {
+    table.innerHTML = "";
 
+    list.forEach(product => {
         const row = document.createElement("tr");
 
-        const nameCell = document.createElement("td");
-        nameCell.textContent = item.name;
+        row.innerHTML = `
+            <td>${escapeHTML(product.name)}</td>
+            <td>${product.quantity}</td>
+            <td>
+                <button class="edit-btn"
+                    onclick="editProduct(${product.id})">Edit</button>
 
-        const quantityCell = document.createElement("td");
-        quantityCell.textContent = item.quantity;
+                <button class="delete-btn"
+                    onclick="deleteProduct(${product.id})">Delete</button>
 
-        const actionCell = document.createElement("td");
+                <button class="stock-in-btn"
+                    onclick="stockIn(${product.id})">Stock In</button>
 
-        actionCell.innerHTML = `
-            <button class="action-btn edit-btn"
-                onclick="editProduct(${item.id})">Edit</button>
-
-            <button class="action-btn delete-btn"
-                onclick="deleteProduct(${item.id})">Delete</button>
-
-            <button class="action-btn stockin-btn"
-                onclick="stockIn(${item.id})">Stock In</button>
-
-            <button class="action-btn stockout-btn"
-                onclick="stockOut(${item.id})">Stock Out</button>
+                <button class="stock-out-btn"
+                    onclick="stockOut(${product.id})">Stock Out</button>
+            </td>
         `;
-
-        row.appendChild(nameCell);
-        row.appendChild(quantityCell);
-        row.appendChild(actionCell);
 
         table.appendChild(row);
     });
 }
 
-
-// =====================================
+// ===================================
 // 5. EDIT PRODUCT
-// =====================================
+// ===================================
 
 function editProduct(id) {
-
-    const product = products.find(item => item.id === id);
+    const product = products.find(p => p.id === id);
 
     if (!product) return;
 
@@ -173,73 +161,71 @@ function editProduct(id) {
     if (newName === null) return;
 
     if (newName.trim() === "") {
-        alert("Product Name cannot be empty!");
+        alert("Product name cannot be empty!");
         return;
     }
 
-    const duplicate = products.find(
-        item => item.id !== id &&
-        item.name.toLowerCase() === newName.trim().toLowerCase()
-    );
+    const newQuantity = prompt("Enter New Quantity:", product.quantity);
 
-    if (duplicate) {
-        alert("Another product with this name already exists!");
+    if (newQuantity === null) return;
+
+    const quantity = Number(newQuantity);
+
+    if (!Number.isInteger(quantity) || quantity < 0) {
+        alert("Enter a valid quantity!");
         return;
     }
 
+    const oldName = product.name;
     product.name = newName.trim();
+    product.quantity = quantity;
+
+    addTransaction(product.name, "Edited", quantity);
 
     saveData();
-    displayProducts();
-    displayTransactions();
-
-    alert("Product Updated Successfully!");
-}
-
-
-// =====================================
-// 6. DELETE PRODUCT
-// =====================================
-
-function deleteProduct(id) {
-
-    const product = products.find(item => item.id === id);
-
-    if (!product) return;
-
-    const confirmDelete = confirm(
-        "Are you sure you want to delete " + product.name + "?"
-    );
-
-    if (!confirmDelete) return;
-
-    products = products.filter(item => item.id !== id);
-
-    saveData();
-
     displayProducts();
     updateDashboard();
-
-    alert("Product Deleted Successfully!");
+    displayTransactions();
 }
 
+// ===================================
+// 6. DELETE PRODUCT
+// ===================================
 
-// =====================================
-// 7. STOCK IN
-// =====================================
-
-function stockIn(id) {
-
-    const product = products.find(item => item.id === id);
+function deleteProduct(id) {
+    const product = products.find(p => p.id === id);
 
     if (!product) return;
 
-    const quantity = Number(
-        prompt("Enter Stock In Quantity:")
-    );
+    if (confirm("Are you sure you want to delete " + product.name + "?")) {
+        products = products.filter(p => p.id !== id);
+
+        addTransaction(product.name, "Deleted", product.quantity);
+
+        saveData();
+        displayProducts();
+        updateDashboard();
+        displayTransactions();
+    }
+}
+
+// ===================================
+// 7. STOCK IN
+// ===================================
+
+function stockIn(id) {
+    const product = products.find(p => p.id === id);
+
+    if (!product) return;
+
+    const input = prompt("Enter Stock In Quantity:");
+
+    if (input === null) return;
+
+    const quantity = Number(input);
 
     if (!Number.isInteger(quantity) || quantity <= 0) {
-        alert("Please enter a valid quantity!");
+        alert("Enter a valid quantity!");
         return;
     }
 
@@ -248,36 +234,33 @@ function stockIn(id) {
     addTransaction(product.name, "Stock In", quantity);
 
     saveData();
-
     displayProducts();
-    displayTransactions();
     updateDashboard();
-
-    alert("Stock Added Successfully!");
+    displayTransactions();
 }
 
-
-// =====================================
+// ===================================
 // 8. STOCK OUT
-// =====================================
+// ===================================
 
 function stockOut(id) {
-
-    const product = products.find(item => item.id === id);
+    const product = products.find(p => p.id === id);
 
     if (!product) return;
 
-    const quantity = Number(
-        prompt("Enter Stock Out Quantity:")
-    );
+    const input = prompt("Enter Stock Out Quantity:");
+
+    if (input === null) return;
+
+    const quantity = Number(input);
 
     if (!Number.isInteger(quantity) || quantity <= 0) {
-        alert("Please enter a valid quantity!");
+        alert("Enter a valid quantity!");
         return;
     }
 
     if (quantity > product.quantity) {
-        alert("Insufficient Stock!");
+        alert("Not Enough Stock Available!");
         return;
     }
 
@@ -286,126 +269,87 @@ function stockOut(id) {
     addTransaction(product.name, "Stock Out", quantity);
 
     saveData();
-
     displayProducts();
-    displayTransactions();
     updateDashboard();
-
-    alert("Stock Out Successfully!");
+    displayTransactions();
 }
 
+// ===================================
+// 9. UPDATE DASHBOARD
+// ===================================
 
-// =====================================
-// 9. TRANSACTION HISTORY
-// =====================================
+function updateDashboard() {
+    document.getElementById("totalProducts").textContent = products.length;
+
+    const total = products.reduce(
+        (sum, product) => sum + product.quantity, 0
+    );
+
+    document.getElementById("totalStock").textContent = total;
+}
+
+// ===================================
+// 10. TRANSACTION HISTORY
+// ===================================
 
 function addTransaction(name, type, quantity) {
-
-    const transaction = {
+    transactions.unshift({
         date: new Date().toLocaleString(),
         name: name,
         type: type,
         quantity: quantity
-    };
-
-    transactions.unshift(transaction);
+    });
 
     saveData();
 }
 
 function displayTransactions() {
-
-    const table = document.getElementById("transactionTable");
-
-    table.innerHTML = "";
+    const table = document.getElementById("historyTable");
 
     if (transactions.length === 0) {
-
         table.innerHTML = `
             <tr>
                 <td colspan="4">No Transactions Available</td>
-            </tr>
-        `;
-
+            </tr>`;
         return;
     }
 
-    transactions.forEach(function(item) {
+    table.innerHTML = "";
 
+    transactions.forEach(item => {
         const row = document.createElement("tr");
 
-        const dateCell = document.createElement("td");
-        dateCell.textContent = item.date;
-
-        const nameCell = document.createElement("td");
-        nameCell.textContent = item.name;
-
-        const typeCell = document.createElement("td");
-        typeCell.textContent = item.type;
-
-        const quantityCell = document.createElement("td");
-        quantityCell.textContent = item.quantity;
-
-        row.appendChild(dateCell);
-        row.appendChild(nameCell);
-        row.appendChild(typeCell);
-        row.appendChild(quantityCell);
+        row.innerHTML = `
+            <td>${escapeHTML(item.date)}</td>
+            <td>${escapeHTML(item.name)}</td>
+            <td>${escapeHTML(item.type)}</td>
+            <td>${item.quantity}</td>
+        `;
 
         table.appendChild(row);
     });
 }
 
-
-// =====================================
-// 10. UPDATE DASHBOARD
-// =====================================
-
-function updateDashboard() {
-
-    const totalProducts = products.length;
-
-    const totalStock = products.reduce(
-        (total, item) => total + item.quantity, 0
-    );
-
-    document.getElementById("totalProducts").textContent =
-        totalProducts;
-
-    document.getElementById("totalStock").textContent =
-        totalStock;
-}
-
-
-// =====================================
+// ===================================
 // 11. SEARCH PRODUCT
-// =====================================
+// ===================================
 
 function searchProduct() {
-
     const input = document.getElementById("searchInput")
         .value.toLowerCase().trim();
 
-    const rows = document.querySelectorAll("#inventoryTable tr");
+    const filtered = products.filter(product =>
+        product.name.toLowerCase().includes(input)
+    );
 
-    rows.forEach(function(row) {
-
-        const nameCell = row.cells[0];
-
-        if (!nameCell) return;
-
-        const name = nameCell.textContent.toLowerCase();
-
-        row.style.display = name.includes(input) ? "" : "none";
-    });
+    displayProducts(filtered);
 }
 
-
-// =====================================
+// ===================================
 // 12. GENERATE BARCODE
-// =====================================
+// ===================================
 
 function generateBarcode() {
-
     const productID = document.getElementById("barcodeInput")
         .value.trim();
 
@@ -414,45 +358,32 @@ function generateBarcode() {
         return;
     }
 
-    if (typeof JsBarcode === "undefined") {
-        alert("Barcode library not loaded. Check your internet connection.");
-        return;
-    }
-
     try {
-
         JsBarcode("#barcode", productID, {
             format: "CODE128",
             lineColor: "#000000",
             width: 2,
             height: 60,
-            displayValue: true,
-            fontSize: 18,
-            margin: 10
+            displayValue: true
         });
-
     } catch (error) {
-
-        alert("Unable to Generate Barcode!");
-
+        alert("Unable to generate barcode!");
     }
 }
 
-
-// =====================================
+// ===================================
 // 13. DOWNLOAD BARCODE
-// =====================================
+// ===================================
 
 function downloadBarcode() {
+    const svg = document.getElementById("barcode");
 
-    const barcode = document.getElementById("barcode");
-
-    if (!barcode.querySelector("rect")) {
-        alert("Please Generate Barcode First!");
+    if (!svg.hasChildNodes()) {
+        alert("First Generate Barcode!");
         return;
     }
 
-    const svgData = new XMLSerializer().serializeToString(barcode);
+    const svgData = new XMLSerializer().serializeToString(svg);
 
     const blob = new Blob([svgData], {
         type: "image/svg+xml;charset=utf-8"
@@ -461,7 +392,6 @@ function downloadBarcode() {
     const url = URL.createObjectURL(blob);
 
     const link = document.createElement("a");
-
     link.href = url;
     link.download = "product-barcode.svg";
 
@@ -472,62 +402,27 @@ function downloadBarcode() {
     URL.revokeObjectURL(url);
 }
 
-
-// =====================================
+// ===================================
 // 14. PRINT BARCODE
-// =====================================
+// ===================================
 
 function printBarcode() {
+    const svg = document.getElementById("barcode");
 
-    const barcode = document.getElementById("barcode");
-
-    if (!barcode.querySelector("rect")) {
-        alert("Please Generate Barcode First!");
+    if (!svg.hasChildNodes()) {
+        alert("First Generate Barcode!");
         return;
     }
 
-    const svgData = new XMLSerializer().serializeToString(barcode);
-
-    const printWindow = window.open("", "_blank");
-
-    if (!printWindow) {
-        alert("Please allow pop-ups to print the barcode.");
-        return;
-    }
-
-    printWindow.document.write(`
-        <!DOCTYPE html>
-        <html>
-        <head>
-            <title>Print Barcode</title>
-        </head>
-        <body style="text-align:center;padding:30px;">
-            <h2>Product Barcode</h2>
-            ${svgData}
-            <script>
-                window.onload = function() {
-                    window.print();
-                };
-            <\/script>
-        </body>
-        </html>
-    `);
-
-    printWindow.document.close();
+    window.print();
 }
 
-
-// =====================================
-// 15. LOAD WEBSITE
-// =====================================
+// ===================================
+// 15. INITIALIZE APPLICATION
+// ===================================
 
 document.addEventListener("DOMContentLoaded", function() {
-
-    if (sessionStorage.getItem("warehouseLogin") === "true") {
+    if (sessionStorage.getItem("loggedIn") === "true") {
         showDashboard();
-    } else {
-        document.getElementById("loginPage").classList.remove("hidden");
-        document.getElementById("dashboardPage").classList.add("hidden");
     }
-
 });
