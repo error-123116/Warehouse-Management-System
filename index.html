@@ -1,37 +1,146 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Warehouse Management System</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
 <!-- LOGIN PAGE -->
-<section id="loginPage" class="login-page">
+<div id="loginPage" class="login-container">
     <div class="login-box">
-        <h1>Warehouse Management</h1>
-        <p>Inventory Tracking System</p>
+        <h1>Warehouse Login</h1>
+        <p>Inventory Management System</p>
 
-        <h2>Admin Login</h2>
+        <form id="loginForm">
+            <input type="text" id="username"
+                   placeholder="Enter Username" required>
 
-        <form onsubmit="loginUser(event)">
-            <input
-                type="text"
-                id="username"
-                placeholder="Enter Username"
-                required
-            >
-
-            <input
-                type="password"
-                id="password"
-                placeholder="Enter Password"
-                required
-            >
-
-            <label class="show-password">
-                <input type="checkbox" onchange="togglePassword()">
-                Show Password
-            </label>
+            <input type="password" id="password"
+                   placeholder="Enter Password" required>
 
             <button type="submit">Login</button>
             <p id="loginError"></p>
         </form>
     </div>
-</section>
+</div>
 
-<!-- DASHBOARD START -->
-<div id="dashboardPage" style="display:none;">
+<!-- MAIN DASHBOARD -->
+<div id="dashboard" class="hidden">
+
+    <header>
+        <div>
+            <h1>Warehouse Management System</h1>
+            <p>Inventory Tracking Dashboard</p>
+        </div>
+        <button class="logout-btn" onclick="logout()">Logout</button>
+    </header>
+
+    <main>
+
+        <!-- DASHBOARD CARDS -->
+        <section class="dashboard">
+            <div class="card">
+                <h3>Total Products</h3>
+                <h1 id="totalProducts">0</h1>
+            </div>
+
+            <div class="card">
+                <h3>Total Stock</h3>
+                <h1 id="totalStock">0</h1>
+            </div>
+        </section>
+
+        <!-- ADD PRODUCT -->
+        <section class="add-section">
+            <h2>Add New Product</h2>
+
+            <div class="form-row">
+                <input type="text" id="productName"
+                       placeholder="Enter Product Name">
+
+                <input type="number" id="productQuantity"
+                       placeholder="Enter Quantity" min="1">
+
+                <button onclick="addProduct()">Add Product</button>
+            </div>
+        </section>
+
+        <!-- INVENTORY LIST -->
+        <section class="inventory-section">
+            <h2>Inventory List</h2>
+
+            <input type="text" id="searchInput"
+                   placeholder="Search Product..."
+                   oninput="searchProduct()">
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Product Name</th>
+                            <th>Quantity</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inventoryTable"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- BARCODE SECTION -->
+        <section class="barcode-section">
+            <h2>Product Barcode</h2>
+
+            <div class="barcode-controls">
+                <input type="text" id="barcodeInput"
+                       placeholder="Enter Product ID">
+
+                <button onclick="generateBarcode()">
+                    Generate Barcode
+                </button>
+
+                <button onclick="downloadBarcode()">
+                    Download Barcode
+                </button>
+
+                <button onclick="printBarcode()">
+                    Print Barcode
+                </button>
+            </div>
+
+            <div id="barcodeArea">
+                <svg id="barcode"></svg>
+            </div>
+        </section>
+
+        <!-- TRANSACTION HISTORY -->
+        <section class="history-section">
+            <h2>Transaction History</h2>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Product Name</th>
+                            <th>Type</th>
+                            <th>Quantity</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTable"></tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+<script src="script.js"></script>
+
+</body>
+</html>
